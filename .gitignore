@@ -2,5 +2,8 @@
 PCB/
 Modeling/
 
+# Local raw photos (web-optimized copies live in docs/images/)
+Picture/
+
 # Local IDE configuration
 /.vscode/
