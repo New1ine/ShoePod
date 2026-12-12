@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123c3a">
+  <title>ShoePod 智能鞋柜</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="rail">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i></span>
+      <div><strong>ShoePod</strong><span>智能鞋柜</span></div>
+    </div>
+    <nav aria-label="控制台页面" class="navigation">
+      <a href="#overview" data-page="overview" aria-current="page"><span class="nav-icon grid-icon" aria-hidden="true"></span>概览</a>
+      <a href="#history" data-page="history"><span class="nav-icon trend-icon" aria-hidden="true"></span>24 小时趋势</a>
+      <a href="#rules" data-page="rules"><span class="nav-icon sliders-icon" aria-hidden="true"></span>自动规则</a>
+    </nav>
+    <div class="connection" id="connection" data-state="waiting" role="status">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="connection-label">正在连接</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="workspace">
+      <section id="overview" aria-labelledby="overview-title">
+        <div class="page-heading">
+          <div><p class="eyebrow">设备管理</p><h1 id="overview-title">鞋柜概览</h1></div>
+          <span class="last-update" id="last-update">等待状态更新</span>
+        </div>
+        <section class="device-banner" aria-labelledby="task-label">
+          <div class="banner-copy">
+            <p class="mode-badge" id="mode-badge">等待设备</p>
+            <h2 id="task-label">正在读取鞋柜状态</h2>
+            <p id="task-detail" class="task-detail">连接后可查看任务和柜门状态。</p>
+          </div>
+          <div id="mode-controls" class="mode-controls">
+            <button type="button" id="manual-mode" class="button banner-button" disabled>切换手动</button>
+            <button type="button" id="auto-mode" class="button banner-button accent" disabled>恢复自动</button>
+          </div>
+        </section>
+
+        <section id="alarm-banner" class="alarm-banner" role="alert" hidden>
+          <strong>异常报警</strong>
+          <ul id="alarm-list"></ul>
+        </section>
+
+        <section class="section" aria-labelledby="environment-title">
+          <div class="section-heading"><h2 id="environment-title">环境读数</h2></div>
+          <div class="sensor-grid">
+            <article class="sensor-card">
+              <h3>温度</h3><p class="reading"><span class="sensor-value" id="temp-reading">—</span><span>°C</span></p>
+            </article>
+            <article class="sensor-card">
+              <h3>湿度</h3><p class="reading"><span class="sensor-value" id="humidity-reading">—</span><span>%RH</span></p>
+            </article>
+            <article class="sensor-card">
+              <h3>TVOC</h3><p class="reading"><span class="sensor-value" id="tvoc-reading">—</span><span id="tvoc-unit">ppb</span></p>
+            </article>
+            <article class="sensor-card door-card">
+              <h3>柜门</h3><p class="door-reading" id="door-reading">—</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="devices-title">
+          <div class="section-heading"><h2 id="devices-title">设备控制</h2></div>
+          <div class="device-grid" id="devices"></div>
+        </section>
+      </section>
+
+      <section id="history" aria-labelledby="history-title" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">环境记录</p><h1 id="history-title">24 小时趋势</h1></div>
+          <div class="page-actions">
+            <button type="button" class="button secondary" id="export-csv" disabled>导出 CSV</button>
+            <button type="button" class="button secondary" id="reload-history">刷新</button>
+          </div>
+        </div>
+        <section class="panel chart-panel" aria-labelledby="chart-title">
+          <div class="panel-heading chart-heading">
+            <div><h2 id="chart-title">温度</h2><p id="chart-detail" class="quiet">等待读取历史</p></div>
+            <div class="segmented" id="chart-metrics" aria-label="曲线指标">
+              <button type="button" data-metric="temp" aria-pressed="true">温度</button>
+              <button type="button" data-metric="humidity" aria-pressed="false">湿度</button>
+              <button type="button" data-metric="tvoc" aria-pressed="false">TVOC</button>
+            </div>
+          </div>
+          <div class="segmented" id="chart-ranges" aria-label="曲线时间范围" hidden>
+            <button type="button" data-range="auto" aria-pressed="true">自动</button>
+            <button type="button" data-range="detail" aria-pressed="false">30 分钟</button>
+            <button type="button" data-range="day" aria-pressed="false">24 小时</button>
+          </div>
+          <div class="chart-summary" id="chart-summary" hidden>
+            <p><span id="chart-value">—</span><span class="unit" id="chart-unit">°C</span></p>
+            <p class="quiet" id="chart-selected-time"></p>
+          </div>
+          <div class="chart-area" id="chart-area" hidden>
+            <canvas id="history-chart" tabindex="0" aria-label="传感器曲线。左右拖动或使用左右方向键查看记录。"></canvas>
+          </div>
+          <p class="empty-state" id="chart-empty">正在读取历史记录</p>
+          <p class="chart-legend" id="chart-legend" hidden><span class="legend-dot" aria-hidden="true"></span>柜门、任务或设备事件</p>
+        </section>
+        <section class="panel event-panel" aria-labelledby="events-title">
+          <div class="panel-heading"><h2 id="events-title">事件记录</h2><p class="quiet" id="event-count"></p></div>
+          <ul class="event-list" id="event-list"></ul>
+          <p class="empty-state" id="event-empty">正在读取事件记录</p>
+        </section>
+      </section>
+
+      <section id="rules" aria-labelledby="rules-title" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">参数设置</p><h1 id="rules-title">自动规则</h1></div>
+        </div>
+        <form class="panel rules-panel" id="rules-form">
+          <fieldset class="rule-group" id="humidity-fields" disabled>
+            <legend>烘干湿度</legend>
+            <div class="field-row">
+              <label>启动阈值 <span class="field-input"><input id="humidity-on" name="humidityOn" type="number" min="0" max="100" step="any" inputmode="decimal" required><span>%RH</span></span><span class="quiet rule-current" id="current-humidityOn"></span></label>
+              <label>停止阈值 <span class="field-input"><input id="humidity-off" name="humidityOff" type="number" min="0" max="100" step="any" inputmode="decimal" required><span>%RH</span></span><span class="quiet rule-current" id="current-humidityOff"></span></label>
+            </div>
+          </fieldset>
+          <fieldset class="rule-group" id="tvoc-fields" disabled>
+            <legend>换气 TVOC</legend>
+            <div class="field-row">
+              <label>启动阈值 <span class="field-input"><input id="tvoc-on" name="tvocOn" type="number" min="0" max="99999" step="1" inputmode="numeric" required><span>ppb</span></span><span class="quiet rule-current" id="current-tvocOn"></span></label>
+              <label>停止阈值 <span class="field-input"><input id="tvoc-off" name="tvocOff" type="number" min="0" max="99999" step="1" inputmode="numeric" required><span>ppb</span></span><span class="quiet rule-current" id="current-tvocOff"></span></label>
+            </div>
+          </fieldset>
+          <p class="quiet rule-help" id="rules-help">启动阈值须高于停止阈值。</p>
+          <p class="form-feedback" id="rules-feedback" role="status">等待读取当前阈值</p>
+          <div class="form-actions">
+            <button type="submit" class="button primary" id="save-rules" disabled>保存阈值</button>
+            <button type="button" class="button secondary" id="reset-rules" disabled>恢复默认值</button>
+            <button type="button" class="button secondary" id="retry-rules" hidden>重新读取阈值</button>
+          </div>
+        </form>
+        <section class="panel rules-panel policy-panel" aria-labelledby="policy-title">
+          <h2 id="policy-title">固定安全与周期策略</h2>
+          <ul class="policy-list">
+            <li><strong>高温散热</strong>：温度 ≥ 38°C 时自动关闭加热并开启风扇高挡散热，降至 ≤ 35°C 停止。</li>
+            <li><strong>异味净化</strong>：TVOC 达标后开启风扇中挡换气与负离子；烘干送风使用风扇低挡。</li>
+            <li><strong>紫外杀菌</strong>：自动模式下关门稳定后运行 5 分钟、休息 10 分钟循环；开门瞬间切断。</li>
+          </ul>
+          <div class="form-actions">
+            <a href="/ota" class="button secondary">固件无线升级 (OTA)</a>
+          </div>
+        </section>
+      </section>
+      <p class="notice" role="status" id="notice" hidden></p>
+    </div>
+  </main>
+
+  <template id="device-template">
+    <article class="device-card">
+      <div class="device-card-heading"><h3></h3><span class="device-state"></span></div>
+      <p class="device-runtime"></p>
+      <div class="device-actions">
+        <select class="device-level" aria-label="风扇挡位" hidden>
+          <option value="low">低挡</option>
+          <option value="medium" selected>中挡</option>
+          <option value="high">高挡</option>
+        </select>
+        <button type="button" class="button primary device-toggle" disabled>开启</button>
+        <button type="button" class="button secondary device-timer" disabled>定时</button>
+      </div>
+    </article>
+  </template>
+
+  <dialog id="timer-dialog" aria-labelledby="timer-title">
+    <form id="timer-form">
+      <header class="dialog-heading"><h2 id="timer-title"></h2><p class="quiet" id="timer-help"></p></header>
+      <label id="fan-field">风扇挡位
+        <select id="timer-level"><option value="low">低挡</option><option value="medium" selected>中挡</option><option value="high">高挡</option></select>
+      </label>
+      <div class="field-row">
+        <label>分钟 <input id="timer-minutes" type="number" min="0" step="1" inputmode="numeric" required></label>
+        <label>秒 <input id="timer-seconds" type="number" min="0" max="59" step="1" inputmode="numeric" required></label>
+      </div>
+      <p class="form-feedback" id="timer-feedback" role="status"></p>
+      <div class="form-actions">
+        <button type="submit" class="button primary" id="timer-submit">确认</button>
+        <button type="button" class="button secondary" id="timer-cancel">取消</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

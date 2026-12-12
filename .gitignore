@@ -1,0 +1,6 @@
+# Hardware & CAD files are distributed via GitHub Releases
+PCB/
+Modeling/
+
+# Local IDE configuration
+/.vscode/
