@@ -14,10 +14,12 @@ namespace {
 constexpr char timeZone[] = "CST-8";
 constexpr char timeServer[] = "pool.ntp.org";
 constexpr time_t earliestValidTime = 1704067200; // 2024-01-01 UTC
+constexpr uint32_t reconnectIntervalMs = 15000;
 const bool wifiConfigured = SHOEPOD_WIFI_SSID[0] != '\0';
 
 wl_status_t previousStatus = WL_IDLE_STATUS;
 bool clockReported = false;
+uint32_t lastConnectAttemptMs = 0;
 
 bool validTime(time_t now) {
     return now >= earliestValidTime;
@@ -57,6 +59,7 @@ void begin() {
     WiFi.setSleep(false);
     WiFi.setHostname("shoepod");
     WiFi.setAutoReconnect(true);
+    lastConnectAttemptMs = millis();
     if (WiFi.begin(SHOEPOD_WIFI_SSID, SHOEPOD_WIFI_PASSWORD) == WL_CONNECT_FAILED) {
         updateConnection(WL_CONNECT_FAILED);
     }
@@ -67,11 +70,25 @@ void poll() {
         return;
     }
 
+    const uint32_t now = millis();
     const wl_status_t status = WiFi.status();
     updateConnection(status);
-    if (status == WL_CONNECTED && !clockReported && validTime(time(nullptr))) {
-        clockReported = true;
-        Serial.println("SNTP: system time available.");
+    if (status == WL_CONNECTED) {
+        lastConnectAttemptMs = now;
+        if (!clockReported && validTime(time(nullptr))) {
+            clockReported = true;
+            Serial.println("SNTP: system time available.");
+        }
+        return;
+    }
+
+    if (now - lastConnectAttemptMs >= reconnectIntervalMs) {
+        lastConnectAttemptMs = now;
+        Serial.println("Wi-Fi: retrying connection.");
+        WiFi.disconnect(false, false);
+        if (WiFi.begin(SHOEPOD_WIFI_SSID, SHOEPOD_WIFI_PASSWORD) == WL_CONNECT_FAILED) {
+            updateConnection(WL_CONNECT_FAILED);
+        }
     }
 }
 
